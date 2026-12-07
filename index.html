@@ -10,7 +10,9 @@
     --ok:#107c10; --warn:#c42b1c; --hint:#ffb900; --panel:#f7f7f8;
   }
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%;font-family:"Segoe UI Variable","Segoe UI","Malgun Gothic",sans-serif;color:var(--ink);background:#eef1f5}
+  /* 윈도우 메뉴 기본 글씨체: 영문 Segoe UI, 한글 맑은 고딕 */
+  html,body{margin:0;height:100%;font-family:"Segoe UI Variable Text","Segoe UI","Malgun Gothic","맑은 고딕",system-ui,sans-serif;color:var(--ink);background:#eef1f5}
+  button,input,select,textarea{font-family:inherit}
   button{font:inherit;cursor:pointer}
   .app{display:grid;grid-template-columns:340px 1fr;gap:16px;padding:16px;min-height:100%}
   @media (max-width:1100px){.app{grid-template-columns:1fr}}
