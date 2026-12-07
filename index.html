@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OneDrive 앱 사용방법 시뮬레이터</title>
+<style>
+  :root{
+    --blue:#0067c0; --blue2:#005a9e; --ink:#1b1b1b; --sub:#5d5d5d; --line:#e3e3e3;
+    --ok:#107c10; --warn:#c42b1c; --hint:#ffb900; --panel:#f7f7f8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;font-family:"Segoe UI Variable","Segoe UI","Malgun Gothic",sans-serif;color:var(--ink);background:#eef1f5}
+  button{font:inherit;cursor:pointer}
+  .app{display:grid;grid-template-columns:340px 1fr;gap:16px;padding:16px;min-height:100%}
+  @media (max-width:1100px){.app{grid-template-columns:1fr}}
+
+  /* ---------- 안내 패널 ---------- */
+  .guide{background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08);padding:18px;display:flex;flex-direction:column;gap:14px;align-self:start}
+  .guide h1{font-size:19px;margin:0}
+  .guide .by{font-size:12px;color:var(--sub);margin-top:2px}
+  .tabs{display:flex;flex-direction:column;gap:6px}
+  .tab{display:flex;align-items:center;gap:8px;text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px 11px;font-size:14px}
+  .tab.on{border-color:var(--blue);background:#eaf3fc;font-weight:600}
+  .tab .done{margin-left:auto;color:var(--ok);font-size:12px;font-weight:600}
+  .card{background:var(--panel);border-radius:10px;padding:14px}
+  .card .num{font-size:12px;color:var(--blue);font-weight:700;letter-spacing:.02em}
+  .card h2{font-size:17px;margin:4px 0 8px}
+  .card p{margin:0;font-size:14px;line-height:1.6}
+  .card .tip{margin-top:10px;font-size:13px;background:#fff8e1;border-left:3px solid var(--hint);padding:8px 10px;border-radius:4px;line-height:1.55}
+  .card .warn{margin-top:10px;font-size:13px;background:#fdecea;border-left:3px solid var(--warn);padding:8px 10px;border-radius:4px;line-height:1.55}
+  .card .okbtn{margin-top:12px;background:var(--blue);color:#fff;border:0;border-radius:6px;padding:8px 16px}
+  .card label.chk{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin-top:8px;cursor:pointer}
+  .bar{height:6px;background:#e5e7eb;border-radius:3px;overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--blue);transition:width .3s}
+  .ctrl{display:flex;gap:6px;flex-wrap:wrap}
+  .ctrl button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 10px;font-size:13px}
+  .ctrl button:hover{background:#f3f3f3}
+  .switch{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub)}
+  .steps{list-style:none;margin:0;padding:0;font-size:13px;max-height:220px;overflow:auto}
+  .steps li{padding:4px 6px;border-radius:4px;color:var(--sub)}
+  .steps li.cur{background:#eaf3fc;color:var(--ink);font-weight:600}
+  .steps li.past{color:var(--ok)}
+  .steps li.past::before{content:"✓ "}
+
+  /* ---------- 가상 PC ---------- */
+  .pc{position:relative;height:640px;border-radius:12px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.15);
+      background:radial-gradient(ellipse at 30% 20%,#7fb2e8 0%,#3f7fc4 40%,#1d4f8f 100%);user-select:none}
+  .pc *{user-select:none}
+  .pc input{user-select:text}
+  .taskbar{position:absolute;left:0;right:0;bottom:0;height:48px;background:rgba(243,243,243,.92);backdrop-filter:blur(20px);
+           display:flex;align-items:center;justify-content:center;gap:6px;border-top:1px solid rgba(0,0,0,.08)}
+  .tb-btn{width:40px;height:40px;border-radius:6px;display:grid;place-items:center;border:0;background:transparent}
+  .tb-btn:hover{background:rgba(0,0,0,.06)}
+  .tb-search{display:flex;align-items:center;gap:8px;height:34px;width:210px;border-radius:17px;background:#fff;border:1px solid #d0d0d0;padding:0 12px;font-size:13px;color:#666}
+  .tray{position:absolute;right:8px;top:0;bottom:0;display:flex;align-items:center;gap:4px;font-size:12px}
+  .tray .clock{text-align:right;line-height:1.25;padding:0 6px}
+  .tray .ico{width:32px;height:32px;border-radius:5px;display:grid;place-items:center}
+  .tray .ico:hover{background:rgba(0,0,0,.06)}
+
+  .win{position:absolute;background:#fff;border-radius:8px;box-shadow:0 10px 36px rgba(0,0,0,.35);overflow:hidden;display:flex;flex-direction:column}
+  .win .titlebar{height:34px;display:flex;align-items:center;padding:0 0 0 12px;font-size:12px;background:#f3f3f3;gap:8px}
+  .win .titlebar .tbx{margin-left:auto;display:flex}
+  .win .titlebar .tbx span{width:44px;height:34px;display:grid;place-items:center;color:#444}
+  .center{left:50%;top:46%;transform:translate(-50%,-50%)}
+
+  .setup{width:480px;height:440px}
+  .setup .body{flex:1;padding:28px 36px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px}
+  .setup h3{font-size:22px;font-weight:600;margin:6px 0 0}
+  .setup .muted{color:var(--sub);font-size:13px;line-height:1.55}
+  .field{width:100%;height:36px;border:1px solid #c8c8c8;border-bottom:2px solid var(--blue);border-radius:4px;padding:0 10px;font-size:14px;text-align:left;display:flex;align-items:center;background:#fff;cursor:text}
+  .field.empty{color:#999}
+  .pbtn{background:var(--blue);color:#fff;border:0;border-radius:4px;padding:8px 26px;font-size:14px}
+  .pbtn:hover{background:var(--blue2)}
+  .sbtn{background:#fff;border:1px solid #c8c8c8;border-radius:4px;padding:8px 22px;font-size:14px}
+  .link{color:var(--blue);background:none;border:0;font-size:14px;padding:4px;text-decoration:underline}
+  .row-end{margin-top:auto;width:100%;display:flex;justify-content:flex-end;gap:8px;align-items:center}
+  .tgl{display:flex;align-items:center;justify-content:space-between;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:6px;font-size:14px;cursor:pointer}
+  .tgl i{width:40px;height:20px;border-radius:10px;background:#ccc;position:relative;transition:.2s}
+  .tgl i::after{content:"";position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
+  .tgl.on i{background:var(--blue)}
+  .tgl.on i::after{left:23px}
+  .cb{display:flex;gap:8px;align-items:flex-start;text-align:left;font-size:13px;width:100%;padding:8px;border-radius:6px;cursor:pointer}
+  .cb b{flex:0 0 18px;height:18px;border:1.5px solid #555;border-radius:3px;display:grid;place-items:center;font-size:12px;color:#fff}
+  .cb.on b{background:var(--blue);border-color:var(--blue)}
+
+  .search-panel{position:absolute;left:50%;bottom:56px;transform:translateX(-50%);width:600px;height:420px;background:rgba(249,249,249,.97);border-radius:10px;box-shadow:0 10px 36px rgba(0,0,0,.3);padding:18px;display:flex;flex-direction:column;gap:12px}
+  .search-panel input{height:38px;border-radius:19px;border:2px solid var(--blue);padding:0 16px;font-size:15px;outline:none}
+  .result{display:flex;gap:14px;align-items:center;padding:12px;border-radius:8px;background:#fff;border:1px solid var(--line);cursor:pointer}
+  .result:hover{background:#eaf3fc}
+
+  .explorer{width:760px;height:470px}
+  .explorer .addr{display:flex;gap:8px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--line);font-size:13px}
+  .explorer .addr .path{flex:1;border:1px solid var(--line);border-radius:4px;padding:5px 8px;background:#fafafa}
+  .explorer .main{flex:1;display:grid;grid-template-columns:170px 1fr;min-height:0}
+  .explorer nav{border-right:1px solid var(--line);padding:8px 4px;font-size:13px}
+  .explorer nav div{padding:6px 8px;border-radius:4px;display:flex;align-items:center;gap:6px}
+  .explorer nav div.on{background:#e5f1fb}
+  .list{padding:4px 8px;overflow:auto;font-size:13px;position:relative}
+  .list .hd,.list .it{display:grid;grid-template-columns:1fr 90px 120px;align-items:center;padding:5px 8px;gap:8px}
+  .list .hd{color:var(--sub);border-bottom:1px solid var(--line);font-size:12px}
+  .list .it{border-radius:4px;cursor:default}
+  .list .it:hover{background:#f0f6fc}
+  .list .it.sel{background:#cce4f7}
+  .list .it .nm{display:flex;align-items:center;gap:8px}
+  .st{display:flex;align-items:center;gap:6px;color:var(--sub);font-size:12px}
+  .grid-items{display:flex;gap:18px;padding:16px;flex-wrap:wrap}
+  .drive{width:200px;padding:10px;border-radius:6px;display:flex;gap:10px;align-items:center;font-size:13px}
+  .drive:hover{background:#f0f6fc}
+  .drive.sel{background:#cce4f7}
+  .drive .cap{height:6px;background:#e0e0e0;border-radius:3px;margin-top:4px}
+  .drive .cap i{display:block;height:100%;width:62%;background:#26a0da;border-radius:3px}
+
+  .ctx{position:absolute;background:#fbfbfb;border:1px solid #ddd;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.22);padding:4px;font-size:13px;min-width:230px;z-index:30}
+  .ctx div{padding:7px 12px;border-radius:4px;display:flex;gap:10px;align-items:center}
+  .ctx div:hover{background:#e8f0fa}
+  .ctx hr{border:0;border-top:1px solid #e5e5e5;margin:4px 0}
+  .ctx .gray{color:#999}
+
+  .flyout{position:absolute;right:10px;bottom:56px;width:360px;height:440px;background:#fff;border-radius:10px;box-shadow:0 10px 36px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:hidden}
+  .flyout .fh{display:flex;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line);gap:8px}
+  .flyout .fh b{flex:1;font-size:14px}
+  .flyout .fb{flex:1;padding:14px;font-size:13px;display:flex;flex-direction:column;gap:10px}
+  .flyout .recent{display:flex;gap:10px;align-items:center}
+  .flyout .ff{border-top:1px solid var(--line);padding:10px 14px;font-size:12px;color:var(--sub)}
+  .gear{width:32px;height:32px;border-radius:6px;display:grid;place-items:center;border:0;background:transparent}
+  .gear:hover{background:#f0f0f0}
+  .menu{position:absolute;right:14px;top:46px;background:#fbfbfb;border:1px solid #ddd;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.2);padding:4px;width:200px;font-size:13px;z-index:5}
+  .menu div{padding:8px 12px;border-radius:4px}
+  .menu div:hover{background:#e8f0fa}
+
+  .settings{width:700px;height:460px}
+  .settings .main{flex:1;display:grid;grid-template-columns:180px 1fr;min-height:0}
+  .settings nav{background:#f6f6f6;padding:10px 6px;font-size:13px}
+  .settings nav div{padding:8px 10px;border-radius:4px}
+  .settings nav div.on{background:#e5e5e5;font-weight:600}
+  .settings .content{padding:20px 26px;font-size:14px;display:flex;flex-direction:column;gap:14px}
+  .settings .acc{display:flex;gap:14px;align-items:center;padding:14px;border:1px solid var(--line);border-radius:8px}
+  .avatar{width:44px;height:44px;border-radius:50%;background:#8764b8;color:#fff;display:grid;place-items:center;font-weight:700}
+
+  .dialog{width:420px}
+  .dialog .body{padding:22px 24px;font-size:14px;line-height:1.6;display:flex;flex-direction:column;gap:10px}
+  .dialog .foot{background:#f3f3f3;padding:14px 20px;display:flex;justify-content:flex-end;gap:8px}
+  .dim{position:absolute;inset:0;background:rgba(0,0,0,.25)}
+
+  /* 힌트 · 알림 */
+  .hint{outline:3px solid var(--hint)!important;outline-offset:2px;animation:pulse 1.2s infinite;position:relative;z-index:2}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,185,0,.7)}50%{box-shadow:0 0 0 10px rgba(255,185,0,0)}}
+  .toast{position:absolute;left:50%;top:16px;transform:translateX(-50%);background:#323130;color:#fff;padding:10px 18px;border-radius:8px;font-size:14px;z-index:50;box-shadow:0 6px 18px rgba(0,0,0,.3);transition:opacity .3s;max-width:80%;text-align:center}
+  .toast.bad{background:var(--warn)}
+  .toast.good{background:var(--ok)}
+  .finish{position:absolute;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:60}
+  .finish .box{background:#fff;border-radius:12px;padding:28px 36px;text-align:center;min-width:460px;max-width:560px}
+  .finish button{white-space:nowrap;padding:10px 24px;font-size:15px}
+  .finish h3{margin:8px 0;font-size:22px}
+  .finish p{color:var(--sub);font-size:14px;line-height:1.6}
+  .spin{animation:spin 1s linear infinite;transform-origin:center}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .legend{display:grid;gap:8px;font-size:13px;margin-top:10px}
+  .legend div{display:flex;gap:8px;align-items:flex-start;line-height:1.45}
+  .legend svg{flex:0 0 auto;margin-top:2px}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="guide" id="guide"></aside>
+  <main class="pc" id="pc"></main>
+</div>
+
+<script>
+/* ======================= 아이콘 ======================= */
+const I = {
+  cloudBlue:(s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24"><path d="M7 18h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.5 9.2 4.5 4.5 0 0 0 7 18z" fill="#0f6cbd"/></svg>`,
+  cloudGray:(s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24"><path d="M7 18h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.5 9.2 4.5 4.5 0 0 0 7 18z" fill="#9a9a9a"/><path d="M5 5l14 14" stroke="#9a9a9a" stroke-width="2"/></svg>`,
+  stCloud:(s=16)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24"><path d="M7 18h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.5 9.2 4.5 4.5 0 0 0 7 18z" fill="none" stroke="#0f6cbd" stroke-width="1.8"/></svg>`,
+  stLocal:(s=16)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#107c10" stroke-width="1.8"/><path d="M7.5 12.3l3 3 6-6.3" fill="none" stroke="#107c10" stroke-width="1.8"/></svg>`,
+  stPinned:(s=16)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#107c10"/><path d="M7.5 12.3l3 3 6-6.3" fill="none" stroke="#fff" stroke-width="2.2"/></svg>`,
+  stSync:(s=16)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" class="spin"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4" fill="none" stroke="#0f6cbd" stroke-width="2"/></svg>`,
+  folder:(s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24"><path d="M2 6a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z" fill="#f8c33a"/><path d="M2 9h20v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z" fill="#ffd65c"/></svg>`,
+  odFolder:(s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24"><path d="M2 6a2 2 0 0 1 2-2h5l2 2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z" fill="#f8c33a"/><path d="M2 9h20v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z" fill="#ffd65c"/><path d="M9 17h6.5a2.2 2.2 0 0 0 .3-4.4 3.3 3.3 0 0 0-6.3-.5A2.5 2.5 0 0 0 9 17z" fill="#0f6cbd"/></svg>`,
+  doc:(s=20,c="#2b579a")=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24"><path d="M5 2h10l5 5v15H5z" fill="#fff" stroke="${c}" stroke-width="1.5"/><path d="M15 2v5h5" fill="none" stroke="${c}" stroke-width="1.5"/><rect x="8" y="11" width="9" height="1.5" fill="${c}"/><rect x="8" y="14.5" width="9" height="1.5" fill="${c}"/></svg>`,
+  img:(s=20)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" fill="#e8f4ff" stroke="#0f6cbd" stroke-width="1.5"/><circle cx="9" cy="10" r="2" fill="#f8c33a"/><path d="M4 18l5-5 4 4 3-3 4 4" fill="none" stroke="#0f6cbd" stroke-width="1.5"/></svg>`,
+  drive:(s=34)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="9" rx="2" fill="#d6d6d6" stroke="#888"/><rect x="4" y="13" width="3" height="2" fill="#3fb34f"/><path d="M5 8l2-4h10l2 4" fill="#ececec" stroke="#888"/></svg>`,
+  pc:(s=18)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="1.5" fill="#cfe6fb" stroke="#0f6cbd" stroke-width="1.5"/><path d="M8 20h8M12 16v4" stroke="#0f6cbd" stroke-width="1.5"/></svg>`,
+  start:()=>`<svg width="22" height="22" viewBox="0 0 24 24"><rect x="3" y="3" width="8.5" height="8.5" fill="#1a86d9"/><rect x="12.5" y="3" width="8.5" height="8.5" fill="#1a86d9"/><rect x="3" y="12.5" width="8.5" height="8.5" fill="#1a86d9"/><rect x="12.5" y="12.5" width="8.5" height="8.5" fill="#1a86d9"/></svg>`,
+  mag:()=>`<svg width="16" height="16" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5" fill="none" stroke="#444" stroke-width="2"/><path d="M15 15l6 6" stroke="#444" stroke-width="2"/></svg>`,
+  gear:()=>`<svg width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" fill="none" stroke="#333" stroke-width="1.8"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="#333" stroke-width="1.8"/></svg>`,
+};
+const stIcon = st => ({cloud:I.stCloud(),local:I.stLocal(),pinned:I.stPinned(),sync:I.stSync()}[st]||'');
+const stText = st => ({cloud:'온라인 전용',local:'이 PC에서 사용 가능',pinned:'항상 이 장치에 유지',sync:'다운로드 중…'}[st]||'');
+
+const ACCOUNT = 'student01@school.example';
+const SCHOOL = '학교';
+
+/* ======================= 상태 ======================= */
+const S = {scn:'login', step:0, showHint:true, done:{}, f:{}};
+
+function freshFiles(){
+  return [
+    {id:'f0', name:'수행평가 안내.docx', icon:I.doc(), st:'cloud', size:'24KB'},
+    {id:'f1', name:'학급 사진.jpg', icon:I.img(), st:'cloud', size:'2.1MB'},
+    {id:'f2', name:'시간표.xlsx', icon:I.doc(20,'#217346'), st:'local', size:'18KB'},
+    {id:'f3', name:'발표 자료.pptx', icon:I.doc(20,'#c43e1c'), st:'pinned', size:'5.4MB'},
+    {id:'d0', name:'과제', icon:I.folder(), st:'local', size:''},
+  ];
+}
+function resetLocal(){
+  S.f = {email:false, pw:false, mdm:true, bk:[true,true,true], tour:0, files:freshFiles(), sel:null, ctx:null, linked:S.scn!=='login' && S.scn!=='cleanup', c1:false, c2:false};
+  if(S.scn==='cleanup') S.f.linked=false;
+}
+
+/* ======================= 화면 조각 ======================= */
+function taskbar(o={}){
+  const tray = (o.tray!==false) ? `<div class="ico" data-act="tray" title="OneDrive">${S.f.linked?I.cloudBlue(20):I.cloudGray(20)}</div>` : '';
+  return `<div class="taskbar">
+    <button class="tb-btn" title="시작">${I.start()}</button>
+    <div class="tb-search" data-act="search">${I.mag()} 검색</div>
+    <button class="tb-btn" data-act="explorerIcon" title="파일 탐색기">${I.folder(24)}</button>
+    <div class="tray">${tray}<div class="clock">오후 2:30<br>2026-12-08</div></div>
+  </div>`;
+}
+function win(cls, title, inner, extra=''){
+  return `<div class="win ${cls}" ${extra}><div class="titlebar">${title}<div class="tbx"><span>—</span><span>☐</span><span>✕</span></div></div>${inner}</div>`;
+}
+function setupWin(inner){ return win('setup center', `${I.cloudBlue(16)} Microsoft OneDrive`, `<div class="body">${inner}</div>`); }
+
+function searchPanel(q){
+  const showRes = q && /one|원드/i.test(q);
+  return `<div class="search-panel">
+    <input id="searchInput" placeholder="앱, 설정, 문서 검색" value="${q||''}" autocomplete="off">
+    <div style="font-size:13px;color:#555">${showRes?'가장 일치하는 항목':'검색어를 입력하세요'}</div>
+    ${showRes?`<div class="result" data-act="result">${I.cloudBlue(40)}<div><b>OneDrive</b><div style="font-size:12px;color:#666">앱</div></div></div>`:''}
+  </div>`;
+}
+
+function explorer(o){
+  const nav = `<nav>
+    <div class="${o.nav==='od'?'on':''}">${I.cloudBlue(16)} OneDrive - ${o.nav==='od'?SCHOOL:'개인'}</div>
+    <div class="${o.nav==='pc'?'on':''}">${I.pc(16)} 내 PC</div>
+  </nav>`;
+  return win('explorer center', `${I.folder(16)} ${o.title}`,
+    `<div class="addr">← → ↑ <div class="path">${o.path}</div></div>
+     <div class="main">${nav}<div class="list" id="list">${o.body}</div></div>`);
+}
+function fileRows(items, withStatus=true){
+  return `<div class="hd"><span>이름</span><span>${withStatus?'상태':''}</span><span>크기</span></div>` +
+    items.map(it=>`<div class="it ${S.f.sel===it.id?'sel':''}" data-act="item:${it.id}">
+      <span class="nm">${it.icon} ${it.name}</span>
+      <span class="st" title="${stText(it.st)}">${withStatus?stIcon(it.st):''}</span>
+      <span>${it.size||''}</span></div>`).join('');
+}
+
+/* ======================= 시나리오 정의 ======================= */
+/* expect: '이벤트:대상'  (click / dblclick / ctx / input / ok) */
+const SCN = {
+  login:{
+    name:'① OneDrive 앱 로그인',
+    steps:[
+      {t:'PC 검색 열기', d:'작업 표시줄의 <b>검색 상자</b>를 클릭하세요.', exp:'click:search',
+       v:()=>taskbar({tray:false})},
+      {t:"'onedrive' 검색", d:'검색 칸에 <b>onedrive</b> 를 입력하세요.', exp:'input:search',
+       v:()=>searchPanel('')+taskbar({tray:false})},
+      {t:'OneDrive 앱 실행', d:'검색 결과의 <b>OneDrive</b> 앱을 클릭하세요.', exp:'click:result',
+       v:()=>searchPanel('onedrive')+taskbar({tray:false})},
+      {t:'학교 계정 입력', d:'이메일 칸을 클릭하면 예시 학교 계정이 들어갑니다. 그다음 <b>[로그인]</b>을 누르세요.',
+       tip:'실습용 예시 계정입니다. 실제 학교 계정은 자기 PC의 진짜 OneDrive 앱에서 입력하세요.',
+       exp:'click:signin', need:()=>!S.f.email && '먼저 이메일 칸을 클릭해 계정을 입력하세요.',
+       v:()=>setupWin(`${I.cloudBlue(56)}<h3>OneDrive 설정</h3>
+          <div class="muted">파일을 OneDrive에 저장하면 어디서나 사용할 수 있습니다.</div>
+          <div class="field ${S.f.email?'':'empty'}" data-aux="email">${S.f.email?ACCOUNT:'메일 주소 입력'}</div>
+          <div class="row-end"><button class="sbtn">계정 만들기</button><button class="pbtn" data-act="signin">로그인</button></div>`)+taskbar({tray:false})},
+      {t:'암호 입력', d:'암호 칸을 클릭하면 가짜 암호(●●●)가 채워집니다. <b>[로그인]</b>을 누르세요.',
+       tip:'시뮬레이터에는 실제 암호를 입력하지 않습니다.',
+       exp:'click:pwSignin', need:()=>!S.f.pw && '먼저 암호 칸을 클릭하세요.',
+       v:()=>setupWin(`<div style="align-self:flex-start;font-size:13px;color:#555">← ${ACCOUNT}</div><h3 style="align-self:flex-start">암호 입력</h3>
+          <div class="field ${S.f.pw?'':'empty'}" data-aux="pw">${S.f.pw?'●●●●●●●●●●':'암호'}</div>
+          <div style="align-self:flex-start"><button class="link">암호를 잊으셨나요?</button></div>
+          <div class="row-end"><button class="pbtn" data-act="pwSignin">로그인</button></div>`)+taskbar({tray:false})},
+      {t:'[아니요, 이 앱만] 선택', d:'학교 PC에서는 <b>체크를 해제</b>한 뒤 <b>[아니요, 이 앱에만 로그인]</b>을 누르는 것을 권장합니다.',
+       tip:'체크를 그대로 두고 [확인]을 누르면 학교(기관)가 이 PC를 관리하도록 등록됩니다. 공용 PC라면 피하세요.',
+       exp:'click:appOnly', need:()=>S.f.mdm && '먼저 “조직에서 내 디바이스를 관리하도록 허용” 체크를 해제하세요.',
+       wrong:{mdmOk:'학교 PC에서는 [아니요, 이 앱에만 로그인]을 권장합니다.'},
+       v:()=>setupWin(`<h3 style="align-self:flex-start;font-size:19px">모든 앱에 로그인 상태 유지</h3>
+          <div class="muted" style="text-align:left">Windows가 계정을 기억하여 이 장치의 다른 앱과 웹 사이트에 자동으로 로그인합니다.</div>
+          <div class="cb ${S.f.mdm?'on':''}" data-aux="mdm"><b>${S.f.mdm?'✓':''}</b><span>조직에서 내 디바이스를 관리하도록 허용</span></div>
+          <div class="row-end" style="justify-content:space-between"><button class="link" data-act="appOnly">아니요, 이 앱에만 로그인</button><button class="pbtn" data-act="mdmOk">확인</button></div>`)+taskbar({tray:false}),
+       after:()=>{S.f.linked=true;}},
+      {t:'OneDrive 폴더 위치 확인', d:'로그인이 완료되었습니다. 화면에 보이는 곳이 <b>원드라이브 폴더 위치</b>입니다(바꿀 수도 있어요). <b>[다음]</b>을 누르세요.',
+       exp:'click:folderNext',
+       v:()=>setupWin(`${I.odFolder(64)}<h3>OneDrive 폴더입니다</h3>
+          <div class="muted">이 폴더에 파일을 추가하면 다른 장치에서도 볼 수 있습니다.</div>
+          <div style="background:#f3f3f3;border-radius:6px;padding:10px 14px;font-size:13px;width:100%;text-align:left">📁 C:\\Users\\학생\\OneDrive - ${SCHOOL} <button class="link" style="font-size:12px">위치 변경</button></div>
+          <div class="row-end"><button class="pbtn" data-act="folderNext">다음</button></div>`)+taskbar()},
+      {t:'백업 설정 끄기', d:'원드라이브를 <b>처음 쓰는 사람</b>은 백업을 끄는 것을 추천합니다. 세 개의 스위치를 모두 끈 뒤 <b>[계속]</b>을 누르세요.',
+       tip:'백업을 켜면 바탕 화면·문서·사진 폴더가 통째로 OneDrive로 옮겨져 처음엔 헷갈릴 수 있어요.',
+       exp:'click:bkContinue', need:()=>S.f.bk.some(x=>x) && '스위치를 모두 꺼 주세요.',
+       wrong:{bkStart:'처음 사용자라면 백업을 끄고 [계속]을 누르는 것을 추천합니다.'},
+       v:()=>setupWin(`<h3 style="font-size:19px">폴더 백업</h3><div class="muted">이 PC의 폴더를 OneDrive에 백업합니다.</div>
+          ${['바탕 화면','문서','사진'].map((n,i)=>`<div class="tgl ${S.f.bk[i]?'on':''}" data-aux="bk${i}"><span>${I.folder(18)} ${n}</span><i></i></div>`).join('')}
+          <div class="row-end" style="justify-content:space-between"><button class="link" data-act="bkContinue">계속</button><button class="pbtn" data-act="bkStart">백업 시작</button></div>`)+taskbar()},
+      {t:'[다음] 계속 누르기', d:()=>`OneDrive 소개 화면입니다. <b>[다음]</b>을 계속 누르세요. (${S.f.tour}/3)`,
+       exp:'aux:tourDone',
+       v:()=>{const pages=[['파일 탐색기에서 OneDrive 사용','파일 탐색기의 OneDrive 폴더에서 파일을 다룹니다.'],['파일 및 폴더 공유','파일을 마우스 오른쪽 버튼으로 눌러 공유할 수 있습니다.'],['필요할 때 파일 다운로드','온라인 전용 파일은 열 때만 내려받아 공간을 아낍니다.']];
+         const p=pages[Math.min(S.f.tour,2)];
+         return setupWin(`${I.cloudBlue(60)}<h3 style="font-size:19px">${p[0]}</h3><div class="muted">${p[1]}</div>
+           <div style="font-size:12px;color:#888">${Math.min(S.f.tour,2)+1} / 3</div>
+           <div class="row-end"><button class="pbtn" data-aux="tour">다음</button></div>`)+taskbar();}},
+      {t:'모바일 앱 → [나중에]', d:'휴대폰 앱 안내 화면입니다. <b>[나중에]</b>를 누르세요.', exp:'click:later',
+       v:()=>setupWin(`<div style="font-size:54px">📱</div><h3 style="font-size:19px">모바일 앱 받기</h3>
+          <div class="muted">휴대폰에서도 파일을 보려면 OneDrive 모바일 앱을 설치하세요.</div>
+          <div class="row-end"><button class="sbtn" data-act="later">나중에</button><button class="pbtn">휴대폰으로 링크 보내기</button></div>`)+taskbar()},
+      {t:'원드라이브 열기', d:'<b>[내 OneDrive 폴더 열기]</b>를 누르세요.', exp:'click:openFolder',
+       v:()=>setupWin(`${I.odFolder(64)}<h3 style="font-size:19px">OneDrive가 준비되었습니다</h3>
+          <div class="muted">${ACCOUNT}</div>
+          <div class="row-end" style="justify-content:center"><button class="pbtn" data-act="openFolder">내 OneDrive 폴더 열기</button></div>`)+taskbar()},
+      {t:'원드라이브 들어옴', d:'파일 탐색기 왼쪽에 <b>OneDrive - 학교</b>가 생기고, 작업 표시줄 오른쪽에 <b>파란 구름 아이콘</b>이 나타났습니다.', exp:'ok', okLabel:'확인했어요',
+       v:()=>explorer({title:`OneDrive - ${SCHOOL}`, path:`OneDrive - ${SCHOOL}`, nav:'od', body:fileRows(S.f.files)})+taskbar()},
+    ]},
+
+  files:{
+    name:'② 구름·체크 아이콘 이해하기',
+    steps:[
+      {t:'상태 아이콘 알아보기', d:'파일 이름 옆 <b>상태</b> 칸의 기호 뜻을 확인하세요.', exp:'ok', okLabel:'알겠어요',
+       extra:()=>`<div class="legend">
+         <div>${I.stCloud()}<span><b>구름(온라인 전용)</b> — 원드라이브에는 있지만 이 PC에는 <u>목록만</u> 보이고 실제 파일은 없습니다.</span></div>
+         <div>${I.stLocal()}<span><b>테두리 체크</b> — 열어 봐서 이 PC에 내려받아진 파일. 공간이 부족하면 다시 구름이 될 수 있습니다.</span></div>
+         <div>${I.stPinned()}<span><b>꽉 찬 초록 체크</b> — [항상 이 장치에 유지]를 선택한 파일. 인터넷 없이도 열 수 있습니다.</span></div></div>`,
+       v:()=>explorer({title:`OneDrive - ${SCHOOL}`, path:`OneDrive - ${SCHOOL}`, nav:'od', body:fileRows(S.f.files)})+taskbar()},
+      {t:'구름 파일 더블클릭', d:'구름 아이콘인 <b>수행평가 안내.docx</b>를 <b>더블클릭</b>해서 열어 보세요. PC로 내려받아집니다.', exp:'dblclick:item:f0',
+       after:()=>{setSt('f0','sync'); later(()=>{setSt('f0','local'); toast('다운로드 완료! 테두리 체크로 바뀌었어요.','good');},1400);},
+       v:()=>explorer({title:`OneDrive - ${SCHOOL}`, path:`OneDrive - ${SCHOOL}`, nav:'od', body:fileRows(S.f.files)})+taskbar()},
+      {t:'파일 한 번 클릭', d:'구름 아이콘인 <b>학급 사진.jpg</b>를 <b>한 번 클릭</b>해 선택하세요.', exp:'click:item:f1',
+       v:()=>explorer({title:`OneDrive - ${SCHOOL}`, path:`OneDrive - ${SCHOOL}`, nav:'od', body:fileRows(S.f.files)})+taskbar()},
+      {t:'마우스 오른쪽 버튼', d:'선택한 <b>학급 사진.jpg</b> 위에서 <b>마우스 오른쪽 버튼</b>을 클릭하세요.', exp:'ctx:item:f1',
+       v:()=>explorer({title:`OneDrive - ${SCHOOL}`, path:`OneDrive - ${SCHOOL}`, nav:'od', body:fileRows(S.f.files)})+taskbar()},
+      {t:'[항상 이 장치에 유지]', d:'메뉴에서 <b>[항상 이 장치에 유지]</b>를 누르세요. 파일이 PC에 실제로 저장됩니다.', exp:'click:keep',
+       wrong:{free:'이 파일은 이미 온라인 전용이에요. [항상 이 장치에 유지]를 눌러 보세요.'},
+       after:()=>{S.f.ctx=null; setSt('f1','sync'); later(()=>setSt('f1','pinned'),1200);},
+       v:()=>explorer({title:`OneDrive - ${SCHOOL}`, path:`OneDrive - ${SCHOOL}`, nav:'od', body:fileRows(S.f.files)+ctxMenu()})+taskbar()},
+      {t:'공간 확보 준비-마우스 오른쪽 버튼',d:'이번엔 반대로 해 봅니다. 꽉 찬 초록 체크인 <b>발표 자료.pptx</b>에서 <b>마우스 오른쪽 버튼</b>을 클릭하세요.', exp:'ctx:item:f3',
+       v:()=>explorer({title:`OneDrive - ${SCHOOL}`, path:`OneDrive - ${SCHOOL}`, nav:'od', body:fileRows(S.f.files)})+taskbar()},
+      {t:'[공간 확보]', d:'<b>[공간 확보]</b>를 누르세요. PC에서는 지워지고 원드라이브에만 남아 구름 아이콘이 됩니다.', exp:'click:free',
+       tip:'공간 확보를 해도 파일이 사라지는 게 아니에요. 원드라이브(인터넷)에는 그대로 있습니다.',
+       after:()=>{S.f.ctx=null; setSt('f3','cloud');},
+       v:()=>explorer({title:`OneDrive - ${SCHOOL}`, path:`OneDrive - ${SCHOOL}`, nav:'od', body:fileRows(S.f.files)+ctxMenu()})+taskbar()},
+      {t:'정리', d:'더블클릭 → 내려받기(테두리 체크), [항상 이 장치에 유지] → 초록 체크, [공간 확보] → 구름. 결과를 확인하세요.', exp:'ok', okLabel:'확인했어요',
+       v:()=>explorer({title:`OneDrive - ${SCHOOL}`, path:`OneDrive - ${SCHOOL}`, nav:'od', body:fileRows(S.f.files)})+taskbar()},
+    ]},
+
+  logout:{
+    name:'③ OneDrive 앱에서 로그아웃',
+    steps:[
+      {t:'원드라이브 아이콘 클릭', d:'PC 화면 <b>오른쪽 아래</b>의 <b>파란 구름 아이콘</b>을 클릭하세요.', exp:'click:tray',
+       v:()=>taskbar()},
+      {t:'[설정] 클릭', d:'창 오른쪽 위의 <b>톱니바퀴(설정)</b>를 클릭하세요.', exp:'click:gear', v:()=>flyout(false)+taskbar()},
+      {t:'또다시 [설정] 클릭', d:'펼쳐진 메뉴에서 다시 <b>[설정]</b>을 클릭하세요.', exp:'click:settingsItem',
+       wrong:{quit:'[OneDrive 종료]는 앱만 끄는 것이고 로그아웃이 아니에요.', pause:'동기화 일시 중지는 로그아웃이 아니에요.'},
+       v:()=>flyout(true)+taskbar()},
+      {t:'[이 PC 연결 해제]', d:'<b>계정</b> 탭에서 <b>[이 PC 연결 해제]</b>를 클릭하세요.', exp:'click:unlink', v:()=>settingsWin()+taskbar()},
+      {t:'[계정 연결 해제]', d:'확인 창에서 <b>[계정 연결 해제]</b>를 클릭하세요.', exp:'click:unlinkConfirm',
+       wrong:{cancel:'취소하면 로그아웃되지 않아요.'},
+       after:()=>{S.f.linked=false;},
+       v:()=>settingsWin()+`<div class="dim"></div>`+win('dialog center', 'Microsoft OneDrive', `<div class="body"><b style="font-size:16px">이 PC에서 계정 연결을 해제하시겠습니까?</b>
+         <span>이 PC의 파일 동기화가 중지됩니다. 온라인 전용 파일은 이 PC에서 제거되지만, 이미 내려받은 파일은 PC에 남아 있습니다.</span></div>
+         <div class="foot"><button class="pbtn" data-act="unlinkConfirm">계정 연결 해제</button><button class="sbtn" data-act="cancel">취소</button></div>`)+taskbar()},
+      {t:'로그아웃 완료', d:'작업 표시줄의 구름 아이콘이 <b>회색(빗금)</b>으로 바뀌었습니다. 동기화가 끊긴 상태예요.',
+       tip:'로그아웃을 해도 <b>이미 PC에 저장되어 있던 자료는 남아 있습니다.</b> 이것까지 지우려면 ④번을 진행하세요.', exp:'ok', okLabel:'확인했어요',
+       v:()=>setupWin(`${I.cloudBlue(56)}<h3>OneDrive 설정</h3><div class="muted">다시 사용하려면 로그인하세요.</div>
+          <div class="field empty">메일 주소 입력</div><div class="row-end"><button class="pbtn">로그인</button></div>`)+taskbar()},
+    ]},
+
+  cleanup:{
+    name:'④ 남은 흔적까지 삭제하기',
+    steps:[
+      {t:'주의사항 확인', d:'흔적까지 완전히 지우기 전에 아래 두 가지를 꼭 확인하세요.', exp:'ok', okLabel:'시작하기',
+       need:()=>!(S.f.c1&&S.f.c2) && '두 항목을 모두 확인(체크)해야 시작할 수 있어요.',
+       extra:()=>`<div class="warn">로그아웃을 해도 기존에 저장되었던 자료는 남아 있습니다(동기화만 끊긴 것). 이 단계는 그 <b>잔류 자료까지 지우는</b> 방법입니다.</div>
+         <label class="chk"><input type="checkbox" data-aux="c1" ${S.f.c1?'checked':''}> 로그아웃(계정 연결 해제)이 된 것을 꼭 확인했습니다. <br>— 확인 없이 지우면 데이터가 유실될 수 있어요.</label>
+         <label class="chk"><input type="checkbox" data-aux="c2" ${S.f.c2?'checked':''}> 원드라이브 용량을 많이 쓰고 있었다면, 로그아웃 후 바로 끊기지 않으므로 시간을 좀 기다렸습니다.</label>`,
+       v:()=>taskbar()},
+      {t:'파일 탐색기 열기', d:'작업 표시줄의 <b>파일 탐색기(노란 폴더)</b> 아이콘을 클릭하세요.', exp:'click:explorerIcon', v:()=>taskbar()},
+      {t:'C 드라이브로 들어가기', d:'내 PC의 <b>로컬 디스크 (C:)</b>를 <b>더블클릭</b>하세요.', exp:'dblclick:item:C',
+       v:()=>explorer({title:'내 PC', path:'내 PC', nav:'pc', body:`<div style="font-size:12px;color:#555;padding:10px 8px 0">장치 및 드라이브</div><div class="grid-items">
+         <div class="drive ${S.f.sel==='C'?'sel':''}" data-act="item:C">${I.drive()}<div style="flex:1">로컬 디스크 (C:)<div class="cap"><i></i></div><div style="font-size:11px;color:#777">180GB 사용 가능/475GB</div></div></div>
+         <div class="drive ${S.f.sel==='D'?'sel':''}" data-act="item:D">${I.drive()}<div style="flex:1">USB (D:)<div class="cap"><i style="width:30%"></i></div><div style="font-size:11px;color:#777">20GB 사용 가능/29GB</div></div></div></div>`})+taskbar()},
+      {t:'[사용자] 폴더', d:'<b>사용자</b>(또는 <b>Users</b>) 폴더를 <b>더블클릭</b>하세요.', exp:'dblclick:item:users',
+       v:()=>explorer({title:'로컬 디스크 (C:)', path:'내 PC › 로컬 디스크 (C:)', nav:'pc', body:fileRows([
+         {id:'pl',name:'PerfLogs',icon:I.folder()},{id:'pf',name:'Program Files',icon:I.folder()},{id:'pf86',name:'Program Files (x86)',icon:I.folder()},
+         {id:'users',name:'사용자',icon:I.folder()},{id:'win',name:'Windows',icon:I.folder()}],false)})+taskbar()},
+      {t:'내 이름 폴더', d:'사용자 이름 폴더(<b>학생</b>)를 <b>더블클릭</b>하세요.', exp:'dblclick:item:me',
+       v:()=>explorer({title:'사용자', path:'내 PC › 로컬 디스크 (C:) › 사용자', nav:'pc', body:fileRows([
+         {id:'pub',name:'공용',icon:I.folder()},{id:'me',name:'학생',icon:I.folder()}],false)})+taskbar()},
+      {t:'남은 원드라이브 폴더 선택', d:'로그아웃된 <b>OneDrive - 학교</b> 폴더가 보입니다. 그 위에서 <b>마우스 오른쪽 버튼</b>을 클릭하세요.', exp:'ctx:item:od',
+       v:()=>userFolder()+taskbar()},
+      {t:'삭제', d:'메뉴에서 <b>[삭제]</b>를 클릭하세요.', exp:'click:delete',
+       after:()=>{S.f.ctx=null; S.f.deleted=true;},
+       v:()=>userFolder(true)+taskbar()},
+      {t:'완료', d:'남은 원드라이브 폴더까지 삭제되었습니다. 이제 이 PC에는 원드라이브 흔적이 없습니다.',
+       tip:'삭제한 폴더는 휴지통으로 갑니다. 완전히 지우려면 휴지통을 비우세요.', exp:'ok', okLabel:'확인했어요',
+       v:()=>userFolder()+taskbar()},
+    ]},
+};
+
+function userFolder(withCtx){
+  const items=[{id:'3d',name:'3D 개체',icon:I.folder()},{id:'dl',name:'다운로드',icon:I.folder()},{id:'dt',name:'바탕 화면',icon:I.folder()},{id:'docs',name:'문서',icon:I.folder()}];
+  if(!S.f.deleted) items.push({id:'od',name:`OneDrive - ${SCHOOL}`,icon:I.odFolder()});
+  items.push({id:'pics',name:'사진',icon:I.folder()});
+  return explorer({title:'학생', path:'내 PC › 로컬 디스크 (C:) › 사용자 › 학생', nav:'pc', body:fileRows(items,false)+(withCtx?ctxMenu(true):'')});
+}
+function ctxMenu(simple){
+  const c=S.f.ctx||{x:200,y:120};
+  if(simple) return `<div class="ctx" style="left:${c.x}px;top:${c.y}px">
+    <div class="gray">열기</div><div class="gray">새 창에서 열기</div><hr>
+    <div class="gray">복사</div><div class="gray">이름 바꾸기</div><div data-act="delete">🗑️ 삭제</div><hr><div class="gray">속성</div></div>`;
+  return `<div class="ctx" style="left:${c.x}px;top:${c.y}px">
+    <div class="gray">열기</div><div class="gray">공유</div><hr>
+    <div data-act="keep">${I.stPinned()} 항상 이 장치에 유지</div>
+    <div data-act="free">${I.stCloud()} 공간 확보</div><hr>
+    <div class="gray">복사</div><div class="gray">삭제</div><div class="gray">속성</div></div>`;
+}
+function flyout(menu){
+  return `<div class="flyout">
+    <div class="fh">${I.cloudBlue(22)}<b>OneDrive</b><button class="gear" data-act="gear" title="도움말 및 설정">${I.gear()}</button></div>
+    ${menu?`<div class="menu"><div data-act="settingsItem">⚙️ 설정</div><div data-act="pause">⏸️ 동기화 일시 중지</div><div data-act="help">❓ 도움말</div><div data-act="quit">⏻ OneDrive 종료</div></div>`:''}
+    <div class="fb"><div style="color:#107c10;font-weight:600">✓ 파일이 최신 상태입니다</div>
+      <div style="color:#666">최근 파일</div>
+      ${S.f.files.slice(0,4).map(f=>`<div class="recent">${f.icon}<div>${f.name}<div style="font-size:11px;color:#888">OneDrive - ${SCHOOL}</div></div></div>`).join('')}
+    </div>
+    <div class="ff">${ACCOUNT}</div></div>`;
+}
+function settingsWin(){
+  return win('settings center', `${I.cloudBlue(16)} OneDrive 설정`, `<div class="main">
+    <nav><div>동기화 및 백업</div><div class="on">계정</div><div>알림</div><div>정보</div></nav>
+    <div class="content"><b style="font-size:18px">계정</b>
+      <div class="acc"><div class="avatar">학</div><div style="flex:1"><b>${ACCOUNT}</b><div style="font-size:12px;color:#666">OneDrive - ${SCHOOL}</div></div>
+        <button class="link" data-act="unlink">이 PC 연결 해제</button></div>
+      <div style="font-size:13px;color:#555">폴더 선택 · 다른 계정 추가</div>
+    </div></div>`);
+}
+
+function setSt(id,st){ const f=S.f.files.find(x=>x.id===id); if(f) f.st=st; render(); }
+let timers=[];
+function later(fn,ms){ timers.push(setTimeout(fn,ms)); }
+
+/* ======================= 렌더링 ======================= */
+const pc=document.getElementById('pc'), guide=document.getElementById('guide');
+function cur(){ return SCN[S.scn].steps[S.step]; }
+
+function render(){
+  const st=cur(), list=SCN[S.scn].steps;
+  pc.innerHTML = st.v() + `<div id="toastHost"></div>` + (S.finished?finishBox():'');
+  if(S.showHint && !S.finished) markHint(st);
+  const si=document.getElementById('searchInput'); if(si){ si.focus(); si.setSelectionRange(si.value.length,si.value.length); }
+
+  const d = typeof st.d==='function'?st.d():st.d;
+  guide.innerHTML = `
+    <div><h1>OneDrive 앱 사용방법 시뮬레이터</h1><div class="by">학교·기업용 MS 계정 활용 · 자료: 「OneDrive 앱 사용방법」(이상민)</div></div>
+    <div class="tabs">${Object.entries(SCN).map(([k,v])=>`<button class="tab ${k===S.scn?'on':''}" data-scn="${k}">${v.name}${S.done[k]?'<span class="done">완료 ✓</span>':''}</button>`).join('')}</div>
+    <div class="bar"><i style="width:${(S.finished?list.length:S.step)/list.length*100}%"></i></div>
+    <div class="card">
+      <div class="num">${S.step+1} / ${list.length} 단계</div>
+      <h2>${st.t}</h2><p>${d}</p>
+      ${st.extra?st.extra():''}
+      ${st.tip?`<div class="tip">💡 ${st.tip}</div>`:''}
+      ${st.exp==='ok'&&!S.finished?`<button class="okbtn" data-act="ok">${st.okLabel||'확인'}</button>`:''}
+    </div>
+    <div class="ctrl">
+      <button data-nav="prev">◀ 이전</button><button data-nav="skip">건너뛰기 ▶</button><button data-nav="restart">↺ 처음부터</button>
+    </div>
+    <label class="switch"><input type="checkbox" id="hintToggle" ${S.showHint?'checked':''}> 눌러야 할 곳을 노란 테두리로 표시</label>
+    <ol class="steps">${list.map((s,i)=>`<li class="${i===S.step?'cur':i<S.step?'past':''}">${i+1}. ${s.t}</li>`).join('')}</ol>`;
+}
+function markHint(st){
+  const [type,...rest]=st.exp.split(':'); const tgt=rest.join(':');
+  let el=null;
+  if(type==='input') el=pc.querySelector('#searchInput');
+  else if(type==='aux') el=pc.querySelector('[data-aux="tour"]');
+  else if(type!=='ok') el=pc.querySelector(`[data-act="${tgt}"]`);
+  // 선행 조건이 남아 있으면 그쪽을 먼저 표시
+  if(st.need && st.need()){
+    const pre = {signin:'email',pwSignin:'pw',appOnly:'mdm'}[tgt];
+    if(pre) el=pc.querySelector(`[data-aux="${pre}"]`);
+    if(tgt==='bkContinue'){ const i=S.f.bk.findIndex(x=>x); el=pc.querySelector(`[data-aux="bk${i}"]`); }
+  }
+  if(el) el.classList.add('hint');
+}
+function finishBox(){
+  const keys=Object.keys(SCN), next=keys[keys.indexOf(S.scn)+1];
+  return `<div class="finish"><div class="box"><div style="font-size:44px">🎉</div><h3>${SCN[S.scn].name} 완료!</h3>
+    <p>${S.scn==='cleanup'?'모든 과정을 마쳤습니다. 실제 PC에서도 같은 순서로 해 보세요.':'잘했어요. 다음 과정으로 넘어가 볼까요?'}</p>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:12px">
+      <button class="sbtn" data-nav="restart">다시 하기</button>
+      ${next?`<button class="pbtn" data-scn="${next}">다음: ${SCN[next].name}</button>`:`<button class="pbtn" data-scn="login">맨 처음으로</button>`}</div></div></div>`;
+}
+function toast(msg,kind=''){
+  const h=document.getElementById('toastHost'); if(!h) return;
+  h.innerHTML=`<div class="toast ${kind}">${msg}</div>`;
+  clearTimeout(toast.t); toast.t=setTimeout(()=>{h.innerHTML='';},2600);
+}
+
+/* ======================= 진행 ======================= */
+function advance(){
+  const st=cur();
+  if(st.after) st.after();
+  const n=SCN[S.scn].steps.length;
+  if(S.step<n-1){ S.step++; S.f.sel=S.f.sel; }
+  else { S.finished=true; S.done[S.scn]=true; }
+  render();
+}
+function startScn(k){
+  timers.forEach(clearTimeout); timers=[];
+  S.scn=k; S.step=0; S.finished=false; resetLocal(); render();
+}
+function goto(i){
+  // 이전 단계로 갈 때는 시나리오를 처음부터 빠르게 다시 실행해 상태를 맞춘다
+  timers.forEach(clearTimeout); timers=[];
+  const k=S.scn; S.step=0; S.finished=false; resetLocal();
+  const quiet=toast;
+  for(let j=0;j<i;j++){ prefill(); const st=cur(); if(st.after) st.after(); S.step++; }
+  timers.forEach(clearTimeout); timers=[];
+  // 비동기 상태 변경 마무리
+  S.f.files.forEach(f=>{ if(f.st==='sync') f.st = (f.id==='f0'?'local':'pinned'); });
+  S.f.ctx=null; render();
+}
+function prefill(){ // 건너뛸 때 필요한 선행 조건 자동 충족
+  Object.assign(S.f,{email:true,pw:true,mdm:false,bk:[false,false,false],tour:3,c1:true,c2:true});
+}
+
+function handle(type, act){
+  if(S.finished) return;
+  const st=cur();
+  const want=st.exp;
+  if(want===`${type}:${act}` || (want==='ok' && act==='ok')){
+    const msg = st.need && st.need();
+    if(msg){ toast(msg,'bad'); return; }
+    S.f.ctx=null;
+    advance();
+    return;
+  }
+  // 더블클릭을 기다릴 때의 첫 클릭, 오른쪽 클릭 전 선택 등은 오류가 아님
+  const wt=want.split(':')[0], wa=want.slice(wt.length+1);
+  if(type==='click' && (wt==='dblclick'||wt==='ctx') && act===wa) return;
+  if(type==='click' && act.startsWith('item:')) return; // 다른 파일을 선택하는 건 허용
+  if(type==='ctx'){ toast('여기가 아니에요. 안내된 파일에서 오른쪽 버튼을 눌러 보세요.','bad'); return; }
+  const w = st.wrong && st.wrong[act];
+  toast(w || '여기가 아니에요. 왼쪽 안내를 다시 읽어 보세요.','bad');
+}
+
+/* 보조 동작(단계를 넘기지 않고 화면만 바꾸는 것) */
+function aux(name, el){
+  const f=S.f;
+  if(name==='email') f.email=true;
+  else if(name==='pw') f.pw=true;
+  else if(name==='mdm') f.mdm=!f.mdm;
+  else if(/^bk\d$/.test(name)){ const i=+name[2]; f.bk[i]=!f.bk[i]; }
+  else if(name==='tour'){ f.tour++; if(f.tour>=3){ advance(); return; } }
+  else if(name==='c1'||name==='c2'){ f[name]=el.checked; }
+  render();
+}
+
+/* ======================= 이벤트 ======================= */
+document.addEventListener('click',e=>{
+  const nav=e.target.closest('[data-nav]');
+  if(nav){ const n=nav.dataset.nav;
+    if(n==='restart') startScn(S.scn);
+    else if(n==='prev'){ if(S.finished) goto(SCN[S.scn].steps.length-1); else if(S.step>0) goto(S.step-1); }
+    else if(n==='skip'){ if(!S.finished){ prefill(); S.f.ctx=null; advance(); } }
+    return; }
+  const sc=e.target.closest('[data-scn]'); if(sc){ startScn(sc.dataset.scn); return; }
+  const ax=e.target.closest('[data-aux]'); if(ax){ aux(ax.dataset.aux, ax); return; }
+  const a=e.target.closest('[data-act]');
+  if(a){
+    const act=a.dataset.act;
+    if(act.startsWith('item:')){ // 화면을 다시 그리지 않고 선택 표시만 바꿈(더블클릭이 끊기지 않도록)
+      S.f.sel=act.slice(5);
+      pc.querySelectorAll('[data-act^="item:"]').forEach(x=>x.classList.toggle('sel', x===a));
+    }
+    handle('click',act);
+    return;
+  }
+  // 빈 곳 클릭 → 메뉴 닫기
+  if(pc.contains(e.target) && S.f.ctx && !cur().exp.startsWith('click:')){ S.f.ctx=null; render(); }
+});
+document.addEventListener('dblclick',e=>{
+  const a=e.target.closest('[data-act]'); if(!a||!pc.contains(a)) return;
+  const act=a.dataset.act;
+  if(cur().exp===`dblclick:${act}`) handle('dblclick',act);
+  else if(act.startsWith('item:')) toast('여기가 아니에요. 안내된 항목을 더블클릭해 보세요.','bad');
+});
+pc.addEventListener('contextmenu',e=>{
+  e.preventDefault();
+  const a=e.target.closest('[data-act^="item:"]'); if(!a) return;
+  const act=a.dataset.act;
+  if(cur().exp===`ctx:${act}`){
+    const lr=document.getElementById('list').getBoundingClientRect();
+    S.f.sel=act.slice(5);
+    S.f.ctx={x:Math.min(e.clientX-lr.left+8, lr.width-240), y:Math.min(e.clientY-lr.top, lr.height-230)};
+    handle('ctx',act);
+  } else handle('ctx',act);
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='searchInput' && cur().exp==='input:search'){
+    if(/onedrive|원드라이브/i.test(e.target.value.replace(/\s/g,''))) advance();
+  }
+});
+document.addEventListener('change',e=>{
+  if(e.target.id==='hintToggle'){ S.showHint=e.target.checked; render(); }
+  else if(e.target.dataset && e.target.dataset.aux) { /* click 핸들러에서 처리됨 */ }
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Delete' && cur().exp==='click:delete'){ handle('click','delete'); }
+});
+
+startScn('login');
+</script>
+</body>
+</html>
